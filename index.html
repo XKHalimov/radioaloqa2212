@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Radio Signal Simulyatori</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 20px;
+        min-height: 100vh;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      }
+
+      h1 {
+        text-align: center;
+        color: #333;
+        margin-bottom: 30px;
+        font-size: 2em;
+      }
+
+      .simulator-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+        margin-bottom: 30px;
+      }
+
+      .section {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 15px;
+        border: 2px solid #e9ecef;
+      }
+
+      .section h2 {
+        color: #495057;
+        margin-bottom: 20px;
+        font-size: 1.3em;
+        text-align: center;
+      }
+
+      .control-group {
+        margin-bottom: 20px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        color: #495057;
+        font-weight: 600;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        height: 8px;
+        border-radius: 5px;
+        background: #dee2e6;
+        outline: none;
+        -webkit-appearance: none;
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #667eea;
+        cursor: pointer;
+      }
+
+      input[type="range"]::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #667eea;
+        cursor: pointer;
+        border: none;
+      }
+
+      .value-display {
+        display: inline-block;
+        background: #667eea;
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-weight: bold;
+        margin-left: 10px;
+      }
+
+      canvas {
+        width: 100%;
+        height: 250px;
+        background: white;
+        border-radius: 10px;
+        border: 2px solid #dee2e6;
+      }
+
+      .modulation-buttons {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      button {
+        flex: 1;
+        padding: 12px;
+        border: none;
+        border-radius: 10px;
+        font-size: 1em;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s;
+      }
+
+      button.active {
+        background: #667eea;
+        color: white;
+        transform: scale(1.05);
+      }
+
+      button:not(.active) {
+        background: #e9ecef;
+        color: #495057;
+      }
+
+      button:hover {
+        transform: scale(1.05);
+      }
+
+      .info-box {
+        background: #e7f3ff;
+        padding: 15px;
+        border-radius: 10px;
+        margin-top: 20px;
+        border-left: 4px solid #667eea;
+      }
+
+      .info-box h3 {
+        color: #333;
+        margin-bottom: 10px;
+      }
+
+      .info-box p {
+        color: #666;
+        line-height: 1.6;
+      }
+
+      .full-width {
+        grid-column: 1 / -1;
+      }
+
+      @media (max-width: 768px) {
+        .simulator-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>📡 Radio Signal va Modulyatsiya Simulyatori</h1>
+
+      <div class="simulator-grid">
+        <!-- Masofa bilan Signal Kuchining Kamayishi -->
+        <div class="section">
+          <h2>📏 Masofa va Signal Kuchi</h2>
+          <div class="control-group">
+            <label>
+              Masofa (km):
+              <span class="value-display" id="distanceValue">1</span>
+            </label>
+            <input
+              type="range"
+              id="distance"
+              min="0.1"
+              max="100"
+              step="0.1"
+              value="1"
+            />
+          </div>
+          <div class="control-group">
+            <label>
+              Uzatish Quvvati (W):
+              <span class="value-display" id="powerValue">100</span>
+            </label>
+            <input
+              type="range"
+              id="power"
+              min="1"
+              max="1000"
+              step="1"
+              value="100"
+            />
+          </div>
+          <div class="control-group">
+            <label>
+              Chastota (MHz):
+              <span class="value-display" id="frequencyValue">100</span>
+            </label>
+            <input
+              type="range"
+              id="frequency"
+              min="1"
+              max="1000"
+              step="1"
+              value="100"
+            />
+          </div>
+          <canvas id="signalCanvas"></canvas>
+          <div class="info-box">
+            <h3>Signal Kuchi:</h3>
+            <p id="signalStrength">Hisoblash...</p>
+            <hr
+              style="
+                margin: 10px 0;
+                border: none;
+                border-top: 1px solid #dee2e6;
+              "
+            />
+            <h3 style="margin-top: 10px">Quvvat Yo'qotilishi:</h3>
+            <p id="powerLoss">Hisoblash...</p>
+          </div>
+        </div>
+
+        <!-- Modulyatsiya Simulyatori -->
+        <div class="section">
+          <h2>🎵 Modulyatsiya Simulyatori</h2>
+          <div class="modulation-buttons">
+            <button class="active" onclick="setModulation('AM')">AM</button>
+            <button onclick="setModulation('FM')">FM</button>
+          </div>
+          <div class="control-group">
+            <label>
+              Tashuvchi Chastota (Hz):
+              <span class="value-display" id="carrierFreqValue">1000</span>
+            </label>
+            <input
+              type="range"
+              id="carrierFreq"
+              min="100"
+              max="5000"
+              step="10"
+              value="1000"
+            />
+          </div>
+          <div class="control-group">
+            <label>
+              Signal Chastota (Hz):
+              <span class="value-display" id="signalFreqValue">100</span>
+            </label>
+            <input
+              type="range"
+              id="signalFreq"
+              min="10"
+              max="500"
+              step="5"
+              value="100"
+            />
+          </div>
+          <div class="control-group">
+            <label>
+              Modulyatsiya Chuqurligi:
+              <span class="value-display" id="modulationDepthValue">0.5</span>
+            </label>
+            <input
+              type="range"
+              id="modulationDepth"
+              min="0"
+              max="1"
+              step="0.01"
+              value="0.5"
+            />
+          </div>
+          <canvas id="modulationCanvas"></canvas>
+        </div>
+
+        <!-- Ma'lumot qutilari -->
+        <div class="section full-width">
+          <h2>📚 Nazariy Ma'lumot</h2>
+          <div class="info-box">
+            <h3>Signal Kuchining Kamayishi (Path Loss)</h3>
+            <p>
+              <strong>Formula:</strong> PL(dB) = 20 log₁₀(d) + 20 log₁₀(f) +
+              32.45 <br /><br />
+              Bu yerda: d - masofa (km), f - chastota (MHz)
+              <br /><br />
+              <strong>Free Space Path Loss (FSPL)</strong> - radio to'lqinlar
+              bo'sh fazoda tarqalishida energiya zaiflashuvi. Masofa oshishi
+              bilan signal kvadratik ravishda kamayadi.
+            </p>
+          </div>
+          <div class="info-box">
+            <h3>AM (Amplitude Modulation)</h3>
+            <p>
+              Amplituda modulyatsiyasi - signal ma'lumotini tashuvchi to'lqin
+              amplitudasini o'zgartirish orqali uzatish usuli.
+              <br />
+              <strong>Afzalliklari:</strong> Oddiy qabul qilgich, arzon
+              <br />
+              <strong>Kamchiliklari:</strong> Shovqinga sezgir, past sifat
+            </p>
+          </div>
+          <div class="info-box">
+            <h3>FM (Frequency Modulation)</h3>
+            <p>
+              Chastota modulyatsiyasi - signal ma'lumotini tashuvchi to'lqin
+              chastotasini o'zgartirish orqali uzatish usuli.
+              <br />
+              <strong>Afzalliklari:</strong> Yuqori sifat, shovqinga chidamli
+              <br />
+              <strong>Kamchiliklari:</strong> Kengroq tarmoqli, murakkab
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let modulationType = "AM";
+      let animationId;
+      let signalAnimationId;
+      let signalTime = 0;
+
+      // Masofa va Signal Kuchi
+      const distanceSlider = document.getElementById("distance");
+      const powerSlider = document.getElementById("power");
+      const frequencySlider = document.getElementById("frequency");
+      const signalCanvas = document.getElementById("signalCanvas");
+      const signalCtx = signalCanvas.getContext("2d");
+
+      // Modulyatsiya
+      const carrierFreqSlider = document.getElementById("carrierFreq");
+      const signalFreqSlider = document.getElementById("signalFreq");
+      const modulationDepthSlider = document.getElementById("modulationDepth");
+      const modulationCanvas = document.getElementById("modulationCanvas");
+      const modulationCtx = modulationCanvas.getContext("2d");
+
+      // Canvas o'lchamlarini sozlash
+      function resizeCanvas(canvas) {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+      }
+
+      resizeCanvas(signalCanvas);
+      resizeCanvas(modulationCanvas);
+
+      // Qiymatlarni yangilash
+      function updateValues() {
+        document.getElementById("distanceValue").textContent =
+          distanceSlider.value;
+        document.getElementById("powerValue").textContent = powerSlider.value;
+        document.getElementById("frequencyValue").textContent =
+          frequencySlider.value;
+        document.getElementById("carrierFreqValue").textContent =
+          carrierFreqSlider.value;
+        document.getElementById("signalFreqValue").textContent =
+          signalFreqSlider.value;
+        document.getElementById("modulationDepthValue").textContent =
+          modulationDepthSlider.value;
+      }
+
+      // Signal kuchini hisoblash (Free Space Path Loss)
+      function calculateSignalStrength() {
+        const distance = parseFloat(distanceSlider.value);
+        const power = parseFloat(powerSlider.value);
+        const freq = parseFloat(frequencySlider.value);
+
+        // FSPL = 20*log10(d) + 20*log10(f) + 32.45
+        const pathLoss =
+          20 * Math.log10(distance) + 20 * Math.log10(freq) + 32.45;
+
+        // Qabul qilingan quvvat (dBm)
+        const powerDbm = 10 * Math.log10(power * 1000); // W dan mW ga
+        const receivedPower = powerDbm - pathLoss;
+        const receivedPowerWatts = Math.pow(10, receivedPower / 10) / 1000;
+
+        const strengthText = `
+                Path Loss: ${pathLoss.toFixed(2)} dB<br>
+                Uzatilgan quvvat: ${powerDbm.toFixed(2)} dBm<br>
+                Qabul qilingan quvvat: ${receivedPower.toFixed(2)} dBm (${(
+          receivedPowerWatts * 1000000
+        ).toFixed(4)} µW)
+            `;
+
+        document.getElementById("signalStrength").innerHTML = strengthText;
+
+        return { pathLoss, receivedPower };
+      }
+
+      // Signal kuchi grafikini chizish
+      function drawSignalGraph() {
+        const width = signalCanvas.width;
+        const height = signalCanvas.height;
+        const padding = 60;
+        const graphWidth = width - padding - 20;
+        const graphHeight = height - padding - 20;
+
+        signalCtx.clearRect(0, 0, width, height);
+
+        const maxDistance = 100;
+        const distances = [];
+        const powers = [];
+
+        const currentPower = parseFloat(powerSlider.value);
+        const currentFreq = parseFloat(frequencySlider.value);
+
+        // Ma'lumotlarni hisoblash
+        for (let d = 0.1; d <= maxDistance; d += 0.2) {
+          const pathLoss =
+            20 * Math.log10(d) + 20 * Math.log10(currentFreq) + 32.45;
+          const powerDbm = 10 * Math.log10(currentPower * 1000);
+          const receivedPower = powerDbm - pathLoss;
+          distances.push(d);
+          powers.push(receivedPower);
+        }
+
+        // Quvvat diapazonini hisoblash (dinamik)
+        let minPower = Math.min(...powers);
+        let maxPower = Math.max(...powers);
+
+        // Grafik ko'rinishini yaxshilash uchun diapazonni kengaytirish
+        const powerMargin = (maxPower - minPower) * 0.1;
+        minPower -= powerMargin;
+        maxPower += powerMargin;
+        const powerRange = maxPower - minPower;
+
+        // Grid chiziqlar
+        signalCtx.strokeStyle = "#e9ecef";
+        signalCtx.lineWidth = 1;
+        signalCtx.setLineDash([3, 3]);
+
+        // Vertikal grid (masofa)
+        for (let i = 0; i <= 10; i++) {
+          const x = padding + (i / 10) * graphWidth;
+          signalCtx.beginPath();
+          signalCtx.moveTo(x, 10);
+          signalCtx.lineTo(x, height - padding);
+          signalCtx.stroke();
+        }
+
+        // Gorizontal grid (quvvat)
+        for (let i = 0; i <= 5; i++) {
+          const y = 10 + (i / 5) * graphHeight;
+          signalCtx.beginPath();
+          signalCtx.moveTo(padding, y);
+          signalCtx.lineTo(width - 20, y);
+          signalCtx.stroke();
+        }
+
+        signalCtx.setLineDash([]);
+
+        // O'qlar
+        signalCtx.strokeStyle = "#495057";
+        signalCtx.lineWidth = 2;
+        signalCtx.beginPath();
+        signalCtx.moveTo(padding, 10);
+        signalCtx.lineTo(padding, height - padding);
+        signalCtx.lineTo(width - 20, height - padding);
+        signalCtx.stroke();
+
+        // O'q ko'rsatkichlari
+        signalCtx.beginPath();
+        signalCtx.moveTo(padding, 10);
+        signalCtx.lineTo(padding - 5, 20);
+        signalCtx.lineTo(padding + 5, 20);
+        signalCtx.closePath();
+        signalCtx.fill();
+
+        signalCtx.beginPath();
+        signalCtx.moveTo(width - 20, height - padding);
+        signalCtx.lineTo(width - 30, height - padding - 5);
+        signalCtx.lineTo(width - 30, height - padding + 5);
+        signalCtx.closePath();
+        signalCtx.fill();
+
+        // Masofa yorliqlari (X o'qi)
+        signalCtx.fillStyle = "#495057";
+        signalCtx.font = "bold 11px Arial";
+        signalCtx.textAlign = "center";
+        for (let i = 0; i <= 10; i++) {
+          const distance = (i / 10) * maxDistance;
+          const x = padding + (i / 10) * graphWidth;
+          signalCtx.fillText(distance.toFixed(0), x, height - padding + 15);
+        }
+
+        // Quvvat yorliqlari (Y o'qi)
+        signalCtx.textAlign = "right";
+        for (let i = 0; i <= 5; i++) {
+          const power = maxPower - (i / 5) * powerRange;
+          const y = 10 + (i / 5) * graphHeight;
+          signalCtx.fillText(power.toFixed(1), padding - 10, y + 4);
+        }
+
+        // O'q nomlari
+        signalCtx.font = "bold 13px Arial";
+        signalCtx.textAlign = "center";
+        signalCtx.fillText("Masofa (km)", width / 2, height - 5);
+
+        signalCtx.save();
+        signalCtx.translate(15, height / 2);
+        signalCtx.rotate(-Math.PI / 2);
+        signalCtx.fillText("Quvvat (dBm)", 0, 0);
+        signalCtx.restore();
+
+        // Gradient yaratish
+        const gradient = signalCtx.createLinearGradient(
+          0,
+          10,
+          0,
+          height - padding
+        );
+        gradient.addColorStop(0, "rgba(102, 126, 234, 0.3)");
+        gradient.addColorStop(1, "rgba(102, 126, 234, 0.05)");
+
+        // Signal egri chizig'i ostini to'ldirish
+        signalCtx.fillStyle = gradient;
+        signalCtx.beginPath();
+        signalCtx.moveTo(padding, height - padding);
+
+        for (let i = 0; i < distances.length; i++) {
+          const x = padding + (distances[i] / maxDistance) * graphWidth;
+          const normalizedPower = (powers[i] - minPower) / powerRange;
+          const y = height - padding - normalizedPower * graphHeight;
+          signalCtx.lineTo(x, y);
+        }
+
+        signalCtx.lineTo(width - 20, height - padding);
+        signalCtx.closePath();
+        signalCtx.fill();
+
+        // Signal egri chizig'i
+        signalCtx.strokeStyle = "#667eea";
+        signalCtx.lineWidth = 3;
+        signalCtx.shadowColor = "rgba(102, 126, 234, 0.5)";
+        signalCtx.shadowBlur = 10;
+        signalCtx.beginPath();
+
+        for (let i = 0; i < distances.length; i++) {
+          const x = padding + (distances[i] / maxDistance) * graphWidth;
+          const normalizedPower = (powers[i] - minPower) / powerRange;
+          const y = height - padding - normalizedPower * graphHeight;
+
+          if (i === 0) {
+            signalCtx.moveTo(x, y);
+          } else {
+            signalCtx.lineTo(x, y);
+          }
+        }
+        signalCtx.stroke();
+        signalCtx.shadowBlur = 0;
+
+        // Hozirgi nuqta
+        const currentDistance = parseFloat(distanceSlider.value);
+        const currentX = padding + (currentDistance / maxDistance) * graphWidth;
+        const { receivedPower } = calculateSignalStrength();
+        const normalizedPower = (receivedPower - minPower) / powerRange;
+        const currentY = height - padding - normalizedPower * graphHeight;
+
+        // Nuqtaga vertikal chiziq
+        signalCtx.strokeStyle = "rgba(255, 107, 107, 0.3)";
+        signalCtx.lineWidth = 2;
+        signalCtx.setLineDash([5, 5]);
+        signalCtx.beginPath();
+        signalCtx.moveTo(currentX, height - padding);
+        signalCtx.lineTo(currentX, currentY);
+        signalCtx.stroke();
+        signalCtx.setLineDash([]);
+
+        // Animatsiyali signal to'lqinlari
+        drawSignalWaves(
+          padding,
+          graphWidth,
+          graphHeight,
+          height,
+          padding,
+          currentDistance,
+          maxDistance
+        );
+
+        // Hozirgi nuqta
+        signalCtx.fillStyle = "#ff6b6b";
+        signalCtx.shadowColor = "rgba(255, 107, 107, 0.5)";
+        signalCtx.shadowBlur = 10;
+        signalCtx.beginPath();
+        signalCtx.arc(currentX, currentY, 7, 0, Math.PI * 2);
+        signalCtx.fill();
+
+        // Nuqta atrofida halqa
+        signalCtx.strokeStyle = "#ff6b6b";
+        signalCtx.lineWidth = 2;
+        signalCtx.beginPath();
+        signalCtx.arc(currentX, currentY, 11, 0, Math.PI * 2);
+        signalCtx.stroke();
+        signalCtx.shadowBlur = 0;
+
+        // Qiymat yorlig'i
+        signalCtx.fillStyle = "#ff6b6b";
+        signalCtx.font = "bold 12px Arial";
+        signalCtx.textAlign = "left";
+        const labelX = currentX + 15;
+        const labelY = currentY - 10;
+        signalCtx.fillText(`${currentDistance.toFixed(1)} km`, labelX, labelY);
+        signalCtx.fillText(
+          `${receivedPower.toFixed(2)} dBm`,
+          labelX,
+          labelY + 15
+        );
+      }
+
+      // Signal to'lqinlarini chizish (harakatlanuvchi)
+      function drawSignalWaves(
+        padding,
+        graphWidth,
+        graphHeight,
+        height,
+        yPadding,
+        currentDistance,
+        maxDistance
+      ) {
+        const currentFreq = parseFloat(frequencySlider.value);
+        const currentDist = parseFloat(distanceSlider.value);
+
+        // Chastota qanchalik baland bo'lsa, signal shunchalik tez harakatlanadi
+        const baseSpeed = 0.008;
+        const frequencyMultiplier = currentFreq / 100; // Chastota ta'siri
+        const waveSpeed = baseSpeed * frequencyMultiplier;
+
+        // Masofa qanchalik uzoq bo'lsa, to'lqinlar shunchalik sekinlashadi
+        const distanceSlowdown = 1 / (1 + currentDist / 50);
+        const adjustedSpeed = waveSpeed * distanceSlowdown;
+
+        const numWaves = 12;
+
+        for (let i = 0; i < numWaves; i++) {
+          const offset = (signalTime * adjustedSpeed + i * 0.25) % 1;
+          const waveX = padding + offset * graphWidth;
+
+          // Faqat joriy masofagacha bo'lgan to'lqinlarni ko'rsatish
+          if (waveX > padding + (currentDistance / maxDistance) * graphWidth) {
+            continue;
+          }
+
+          const alpha = Math.pow(1 - offset, 0.7); // Yumshoqroq so'nish
+
+          // Chastota oshganda to'lqin amplitudasi kamayadi
+          const baseAmplitude = 20;
+          const frequencyFactor = 100 / currentFreq;
+          const waveAmplitude =
+            baseAmplitude * Math.min(frequencyFactor, 2) * alpha;
+
+          // Chastota oshganda to'lqin zichligi oshadi
+          const waveFrequency = 25 / (currentFreq / 100);
+
+          // Gradient ranglar
+          const gradient = signalCtx.createLinearGradient(
+            waveX - waveAmplitude,
+            0,
+            waveX + waveAmplitude,
+            0
+          );
+          gradient.addColorStop(0, `rgba(138, 43, 226, ${alpha * 0.3})`);
+          gradient.addColorStop(0.5, `rgba(102, 126, 234, ${alpha * 0.8})`);
+          gradient.addColorStop(1, `rgba(72, 187, 255, ${alpha * 0.3})`);
+
+          // To'lqin konturi (tashqi chiziq)
+          signalCtx.strokeStyle = gradient;
+          signalCtx.lineWidth = 3;
+          signalCtx.shadowColor = `rgba(102, 126, 234, ${alpha * 0.6})`;
+          signalCtx.shadowBlur = 15 * alpha;
+          signalCtx.beginPath();
+
+          for (let y = 0; y < graphHeight; y += 3) {
+            const actualY = 10 + y;
+            const wave =
+              Math.sin(y / waveFrequency + offset * Math.PI * 6) *
+              waveAmplitude;
+            const x = waveX + wave;
+
+            if (y === 0) {
+              signalCtx.moveTo(x, actualY);
+            } else {
+              signalCtx.lineTo(x, actualY);
+            }
+          }
+          signalCtx.stroke();
+          signalCtx.shadowBlur = 0;
+
+          // To'lqin markazi - yorqin nuqta
+          const centerY = 10 + graphHeight / 2;
+          const centerGradient = signalCtx.createRadialGradient(
+            waveX,
+            centerY,
+            0,
+            waveX,
+            centerY,
+            15 * alpha
+          );
+          centerGradient.addColorStop(0, `rgba(255, 255, 255, ${alpha * 0.9})`);
+          centerGradient.addColorStop(
+            0.3,
+            `rgba(102, 126, 234, ${alpha * 0.7})`
+          );
+          centerGradient.addColorStop(1, `rgba(102, 126, 234, 0)`);
+
+          signalCtx.fillStyle = centerGradient;
+          signalCtx.beginPath();
+          signalCtx.arc(waveX, centerY, 15 * alpha, 0, Math.PI * 2);
+          signalCtx.fill();
+
+          // To'lqin halqalari
+          for (let r = 1; r <= 3; r++) {
+            const ringAlpha = alpha * (1 - r * 0.25);
+            signalCtx.strokeStyle = `rgba(102, 126, 234, ${ringAlpha * 0.4})`;
+            signalCtx.lineWidth = 2;
+            signalCtx.beginPath();
+            signalCtx.arc(waveX, centerY, 8 * r * alpha, 0, Math.PI * 2);
+            signalCtx.stroke();
+          }
+
+          // Zarrachalar (particles)
+          if (Math.random() > 0.7) {
+            const particleY = 10 + Math.random() * graphHeight;
+            const particleOffset = (Math.random() - 0.5) * waveAmplitude;
+            signalCtx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.8})`;
+            signalCtx.beginPath();
+            signalCtx.arc(
+              waveX + particleOffset,
+              particleY,
+              2 * alpha,
+              0,
+              Math.PI * 2
+            );
+            signalCtx.fill();
+          }
+        }
+      }
+
+      // Signal grafigi animatsiyasi
+      function animateSignalGraph() {
+        signalTime += 1;
+        drawSignalGraph();
+        signalAnimationId = requestAnimationFrame(animateSignalGraph);
+      }
+
+      // Modulyatsiya grafigini chizish
+      function drawModulation() {
+        const width = modulationCanvas.width;
+        const height = modulationCanvas.height;
+        const centerY = height / 2;
+
+        modulationCtx.clearRect(0, 0, width, height);
+
+        const carrierFreq = parseFloat(carrierFreqSlider.value);
+        const signalFreq = parseFloat(signalFreqSlider.value);
+        const depth = parseFloat(modulationDepthSlider.value);
+        const time = Date.now() * 0.001;
+
+        modulationCtx.strokeStyle = "#667eea";
+        modulationCtx.lineWidth = 2;
+        modulationCtx.beginPath();
+
+        for (let x = 0; x < width; x++) {
+          const t = (x / width) * 4 * Math.PI + time;
+          const signalValue = Math.sin((t * signalFreq) / 100);
+          let y;
+
+          if (modulationType === "AM") {
+            // AM: y = (1 + m*sin(ωm*t)) * sin(ωc*t)
+            const amplitude = 1 + depth * signalValue;
+            y =
+              centerY -
+              amplitude * Math.sin((t * carrierFreq) / 100) * (height / 3);
+          } else {
+            // FM: y = sin(ωc*t + β*sin(ωm*t))
+            const freqDeviation = depth * 5 * signalValue;
+            y =
+              centerY -
+              Math.sin((t * carrierFreq) / 100 + freqDeviation) * (height / 3);
+          }
+
+          if (x === 0) {
+            modulationCtx.moveTo(x, y);
+          } else {
+            modulationCtx.lineTo(x, y);
+          }
+        }
+        modulationCtx.stroke();
+
+        // O'rta chiziq
+        modulationCtx.strokeStyle = "#adb5bd";
+        modulationCtx.lineWidth = 1;
+        modulationCtx.setLineDash([5, 5]);
+        modulationCtx.beginPath();
+        modulationCtx.moveTo(0, centerY);
+        modulationCtx.lineTo(width, centerY);
+        modulationCtx.stroke();
+        modulationCtx.setLineDash([]);
+      }
+
+      // Modulyatsiya turini o'zgartirish
+      function setModulation(type) {
+        modulationType = type;
+        const buttons = document.querySelectorAll(".modulation-buttons button");
+        buttons.forEach((btn) => {
+          btn.classList.remove("active");
+          if (btn.textContent === type) {
+            btn.classList.add("active");
+          }
+        });
+      }
+
+      // Animatsiya
+      function animate() {
+        drawModulation();
+        animationId = requestAnimationFrame(animate);
+      }
+
+      // Event listeners
+      distanceSlider.addEventListener("input", () => {
+        updateValues();
+      });
+
+      powerSlider.addEventListener("input", () => {
+        updateValues();
+      });
+
+      frequencySlider.addEventListener("input", () => {
+        updateValues();
+      });
+
+      carrierFreqSlider.addEventListener("input", updateValues);
+      signalFreqSlider.addEventListener("input", updateValues);
+      modulationDepthSlider.addEventListener("input", updateValues);
+
+      // Boshlang'ich chizish
+      updateValues();
+      animateSignalGraph();
+      animate();
+
+      // Oyna o'lchami o'zgarganda
+      window.addEventListener("resize", () => {
+        resizeCanvas(signalCanvas);
+        resizeCanvas(modulationCanvas);
+      });
+    </script>
+  </body>
+</html>
